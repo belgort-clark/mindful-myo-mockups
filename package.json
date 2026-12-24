@@ -1,0 +1,14 @@
+{
+  "name": "mindful-myo-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/site.mjs",
+    "check": "node src/check.mjs"
+  },
+  "dependencies": {
+    "marked": "^18.4.4",
+    "sharp": "^0.35.6",
+    "yaml": "^2.9.1"
+  }
+}

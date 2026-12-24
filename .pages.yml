@@ -1,0 +1,119 @@
+# Settings for Pages CMS, the editor Erin uses at https://app.pagescms.org
+media:
+  input: content/images
+  output: /images
+  extensions: [jpg, jpeg, png, webp]
+  rename: safe
+  maxsize: 12MB
+
+settings:
+  config: false
+  commit:
+    templates:
+      create: 'Add {filename}'
+      update: 'Update {filename}'
+      delete: 'Delete {filename}'
+
+content:
+  - name: posts
+    label: Blog posts
+    icon: News01
+    type: collection
+    path: content/posts
+    filename: '{primary}.md'
+    create: { label: Write a new post }
+    # Renaming would change a post's web address and break links to it.
+    operations: { rename: false }
+    view:
+      fields: [title, date, draft]
+      primary: title
+      sort: [date, title]
+      search: [title, description]
+      default: { sort: date, order: desc }
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+        options: { maxlength: 100 }
+        description: The post's web address is made from the first title you save, so settle on it before saving.
+      - name: draft
+        label: Draft
+        type: boolean
+        default: true
+        description: While this is on, the post stays off the website. Turn it off and save to publish. Drafts can still be seen in the public GitHub files.
+      - name: date
+        label: Date
+        type: date
+        required: true
+        options: { format: yyyy-MM-dd }
+        description: The date shown on the post. It doesn't schedule the post for later.
+      - name: description
+        label: Short description
+        type: text
+        required: true
+        options: { maxlength: 200 }
+        description: One or two sentences. Shown on the blog page and in Google results.
+      - name: image
+        label: Main photo
+        type: image
+        required: true
+        description: A wide photo works best, at least 1200 pixels across.
+      - name: imageAlt
+        label: Photo description
+        type: string
+        required: true
+        options: { maxlength: 200 }
+        description: "Say what is in the photo, for people who can't see it. Example: *A child asleep on a pillow*."
+      - name: body
+        label: Post
+        type: rich-text
+        required: true
+        description: Use Heading 2 for main sections and Heading 3 inside them. Give every photo you add here a description too.
+        options: { switcher: false }
+
+  - name: reviews
+    label: Client reviews
+    icon: Quotes
+    type: file
+    path: content/lists/reviews.json
+    list: true
+    operations: { delete: false }
+    fields:
+      - name: quote
+        label: Review
+        type: text
+        required: true
+        description: Copy it exactly as the client wrote it.
+      - name: name
+        label: Name to show
+        type: string
+        required: true
+        description: A first name or initials, whichever the client agreed to.
+      - name: permission
+        label: I have this client's written permission to publish this
+        type: boolean
+        default: false
+        description: The review stays off the website until this is on. Don't save a review here before you have permission, because these files are public.
+
+  - name: books
+    label: Book recommendations
+    icon: Book02
+    type: file
+    path: content/lists/books.json
+    list: true
+    operations: { delete: false }
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: author, label: Author, type: string, required: true }
+
+  - name: products
+    label: Product recommendations
+    icon: ShoppingBag01
+    type: file
+    path: content/lists/products.json
+    list: true
+    operations: { delete: false }
+    fields:
+      - { name: name, label: Name, type: string, required: true }
+      - { name: image, label: Photo, type: image, required: true }

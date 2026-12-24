@@ -2,15 +2,17 @@
 //   node src/site.mjs            preview build (hidden from search engines)
 //   node src/site.mjs --launch   launch build (indexable, with sitemap and canonical addresses)
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
-import * as C from './content.mjs'; import { forms, reviews, books, products, postMeta, pageCopy } from './site-content.mjs';
+import * as C from './content.mjs'; import { forms, pageCopy } from './site-content.mjs'; import { loadContent } from './content-files.mjs';
 const { JANE, LIVE, PHONE, TEL, EMAIL, MAIL, IG, help, steps, services, guides, faq } = C;
 const LAUNCH = process.argv.includes('--launch');
 const stuck = Object.entries(forms).filter(([, u]) => u.startsWith(LIVE)).map(([k]) => k);
 if (LAUNCH && stuck.length) { console.error(`Not ready to launch. These forms still point at the old Wix site, which this site replaces: ${stuck.join(', ')}. Set new addresses in src/site-content.mjs.`); process.exit(1); }
 const src = path.dirname(fileURLToPath(import.meta.url)), root = path.join(src, '..'), dist = path.join(root, 'site');
+fs.rmSync(dist, { recursive: true, force: true }); // site/ is always generated from scratch
+const { posts, products, books, reviews, pic, problems } = await loadContent(root, dist);
 const map = (a, f) => a.map(f).join('\n'), read = f => JSON.parse(fs.readFileSync(path.join(src, 'data', f), 'utf8'));
 const attr = s => s.trim().replace(/&(?!amp;|quot;)/g, '&amp;').replace(/"/g, '&quot;');
-const fmt = d => new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Los_Angeles' });
+const fmt = d => new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
 // Links are written as "@/page/" and become relative, so the site works in any folder or domain.
 const pages = [];
@@ -77,24 +79,18 @@ const local = u => '@' + u + '/';
 // Old addresses that Wix redirects, still used in some posts and possibly on other sites.
 const moved = { 'contact-2': 'contact', 'lead-collection': 'tongue-tie-guide', 'general-1': 'free-guides' };
 const fixLinks = h => h.replace(/href="https?:\/\/(?:www\.)?mindfulmyo-omt\.com\/?([^"]*)"/gi, (_, t) => { const k = t.replace(/\/$/, ''); return `href="@/${moved[k] || k}${k ? '/' : ''}"`; }).replace(/<a href="([^"]*)"><strong>([\s\S]*?)<\/strong><\/a>/g, '<a href="$1">$2</a>');
-const posts = Object.entries(postMeta).map(([s, m]) => ({ s, ...m })).sort((a, b) => b.date.localeCompare(a.date));
-const cards = list => `<ul class="cards">${map(list, p => `<li>${img(p.img, p.alt, 700, 467)}<h3><a href="@/post/${p.s}/">${p.t}</a></h3><p class="date"><time datetime="${p.date}">${fmt(p.date)}</time></p><p>${p.d}</p></li>`)}</ul>`;
+const cards = list => `<ul class="cards">${map(list, p => `<li>${p.card}<h3><a href="@/post/${p.s}/">${p.t}</a></h3><p class="date"><time datetime="${p.date}">${fmt(p.date)}</time></p><p>${p.d}</p></li>`)}</ul>`;
 for (const p of posts) {
-  const blocks = read(`posts/${p.s}.json`); let n = 0, lead = null;
-  const body = blocks.map(([t, h, alt]) => {
-    if (t === 'img') { const i = p.imgs[n++]; if (!i) return ''; if (i.hero) return ''; return img(i.f, alt || i.alt, 1000, i.h); }
-    return `<${t}>${fixLinks(h)}</${t}>`;
-  }).join('\n');
+  const body = fixLinks(p.html);
   page(`post/${p.s}/`, { title: `${p.t} | Mindful Myo`, desc: p.d, date: p.date,
     ld: [{ '@type': 'BlogPosting', headline: p.t, description: p.d, datePublished: p.date, author: { '@type': 'Person', name: 'Erin Varner' }, publisher: { '@id': LIVE + '/#business' }, mainEntityOfPage: `${LIVE}/post/${p.s}` }, biz],
-    main: `<article class="post"><header class="in"><p><a class="more" href="@/blog/">All articles</a></p><h1>${p.t}</h1><p class="meta">Erin Varner, <time datetime="${p.date}">${fmt(p.date)}</time></p>${img(p.img + '-lg', p.alt, 1200, 800, 'fetchpriority="high"')}</header><div class="prose">${body}</div></article>
+    main: `<article class="post"><header class="in"><p><a class="more" href="@/blog/">All articles</a></p><h1>${p.t}</h1><p class="meta">Erin Varner, <time datetime="${p.date}">${fmt(p.date)}</time></p>${p.hero}</header><div class="prose">${body}</div></article>
 <section class="next" aria-labelledby="nx"><div class="in"><h2 id="nx">Keep reading</h2>${cards(posts.filter(x => x !== p).slice(0, 3))}</div></section>${contact()}` });
 }
 page('blog/', { title: 'Blog | Mindful Myofunctional Therapy', desc: 'Plain-language articles from Erin Varner on mouth breathing, snoring, TMJ pain, tongue tie and children’s breathing.', main: head('Blog', 'Plain-language articles on breathing, sleep, jaw pain and tongue tie.') + `<section class="list" aria-label="Articles"><div class="in">${cards(posts).replaceAll('h3>', 'h2>').replaceAll('<h3', '<h2')}</div></section>` + contact() });
 
 /* ---------- home ---------- */
-const topics = help.map(x => x.img ? x : { ...x, img: 'post-jaw-touch', alt: 'A person in a blue sweater, eyes closed, touching their jaw and neck' });
-const postFor = u => posts.find(p => p.s === slug(u));
+const topics = help.map(x => x.img ? x : { ...x, ref: 'post-jaw-touch.webp', alt: 'A person in a blue sweater, eyes closed, touching their jaw and neck' });
 const reviewBlock = reviews.length ? `<section class="reviews" aria-labelledby="rv"><div class="in"><h2 id="rv">What clients say</h2><ul>${map(reviews, r => `<li><figure><blockquote><p>${r.quote}</p></blockquote><figcaption>${r.name}</figcaption></figure></li>`)}</ul></div></section>` : '';
 const guideList = (hl = 'h3') => `<ul class="guides">${map(guides, g => `<li>${img(g.img, g.alt, g.w, g.h)}<div><${hl}>${g.t}</${hl}><p>${g.d}</p><p><a class="more" href="${local(g.u)}">${g.a}</a></p></div></li>`)}</ul>`;
 const stepList = `<ol class="steps">${map(steps, s => `<li><h3>${s.t}</h3><p class="meta">${s.m}</p><p>${s.d}</p></li>`)}</ol>`;
@@ -105,7 +101,7 @@ page('', { title: 'Myofunctional Therapy in Vancouver &amp; Portland | Mindful M
 <div class="panel"><h1 id="h">Myofunctional therapy, from the comfort of home</h1><p class="lead">Virtual sessions with Erin Varner for easier breathing, sleep and swallowing. Serving Vancouver, Portland and the wider metro area.</p>${cta()}</div></section>
 <section class="cols" aria-labelledby="sv"><h2 id="sv" class="vh">Therapy services</h2><ul>${map(services, s => `<li><h3><a href="@/therapy-services/#${s.id}">${s.t}</a></h3><p class="meta">${s.m}</p><p>${s.d}</p></li>`)}</ul></section>
 <section class="about" aria-labelledby="ab"><div class="in"><div class="pic">${img('erin', 'Erin Varner, smiling, sitting on a bench outside a shop', 900, 1200)}</div><div><h2 id="ab">Meet Erin</h2><p class="lead">Erin Varner is a proud Pacific Northwest native, a dental hygiene graduate of Eastern Washington University, and the owner of Mindful Myo.</p><p>She found myofunctional therapy in 2019 while working as a hygienist, then trained with mentors in the field. She loves sharing small wins with patients and seeing how they change daily life.</p><p>New habits take time. Erin's aim is a supportive, enjoyable place to build them.</p><p><a class="more" href="@/about-me/">Read Erin's story</a></p></div></div></section>
-<section class="help" aria-labelledby="hp"><div class="in"><h2 id="hp">What we help with</h2><p class="lead">Pick what sounds familiar to read more about it.</p><ul class="cards">${map(topics, x => `<li>${img(x.img, x.alt, 700, 467)}<h3>${x.t}</h3><p>${x.d}</p><p><a class="more" href="${local(x.u)}">${x.a}</a></p></li>`)}</ul></div></section>
+<section class="help" aria-labelledby="hp"><div class="in"><h2 id="hp">What we help with</h2><p class="lead">Pick what sounds familiar to read more about it.</p><ul class="cards">${map(topics, x => `<li>${x.ref ? pic(x.ref, x.alt) : img(x.img, x.alt, 700, 467)}<h3>${x.t}</h3><p>${x.d}</p><p><a class="more" href="${local(x.u)}">${x.a}</a></p></li>`)}</ul></div></section>
 <section class="how" aria-labelledby="hw"><div class="in"><h2 id="hw">How to get started</h2>${stepList}</div></section>
 ${reviewBlock}
 <section class="area" aria-labelledby="ar"><picture><source media="(max-width:700px)" srcset="@/assets/img/bridge-700.webp">${img('bridge', 'A tower of the St. Johns Bridge in Portland, in fog', 1400, 933)}</picture><div><h2 id="ar">On both sides of the river</h2><p class="lead">Vancouver or Portland, your session is a video call away.</p><p>Skip the drive across town and practice in your own space, on a schedule that fits your day. Your therapy kit comes to you.</p>${cta('Book online')}</div></section>
@@ -129,8 +125,8 @@ for (const g of guides) { const c = pageCopy.guides[slug(g.u)];
   page(slug(g.u) + '/', { title: `${c.title} | Mindful Myo`, desc: g.d, main: `<section class="gpage" aria-labelledby="h"><div class="in">${img(g.img, g.alt, g.w, g.h, 'fetchpriority="high"')}<div><h1 id="h">${c.title}</h1><p class="lead">${c.lead}</p><h2>What's inside</h2><ul class="ticks">${map(c.items, i => `<li>${i}</li>`)}</ul><p class="cta"><a class="btn big" href="${forms[slug(g.u)]}">Get the free guide</a></p><p>The sign-up form asks for your name and email.</p></div></div></section>${contact()}` }); }
 
 /* ---------- lists ---------- */
-page('book-recommendations/', { title: 'Book Recommendations | Mindful Myo', desc: 'Books Erin recommends on breathing, sleep, tongue tie and jaw development.', main: head('Book recommendations', 'Good reads on breathing, sleep, tongue tie and jaw development.') + `<section class="list" aria-label="Books"><div class="in"><ul class="books">${map(books, ([t, a]) => `<li><h2>${t}</h2><p>${a}</p></li>`)}</ul></div></section>` + contact() });
-page('product-recommendations/', { title: 'Product Recommendations | Mindful Myo', desc: 'Products and apps Erin recommends for nasal breathing, sleep, habits and tongue exercises.', main: head('Product recommendations', 'Products and apps Erin suggests. Ask her which ones suit you before you buy.') + `<section class="list" aria-label="Products"><div class="in"><ul class="prods">${map(products, ([n, f, h]) => `<li>${img(f, '', 300, h)}<h2>${n}</h2></li>`)}</ul></div></section>` + contact('Have a question about one?') });
+page('book-recommendations/', { title: 'Book Recommendations | Mindful Myo', desc: 'Books Erin recommends on breathing, sleep, tongue tie and jaw development.', main: head('Book recommendations', 'Good reads on breathing, sleep, tongue tie and jaw development.') + `<section class="list" aria-label="Books"><div class="in"><ul class="books">${map(books, b => `<li><h2>${b.title}</h2><p>${b.author}</p></li>`)}</ul></div></section>` + contact() });
+page('product-recommendations/', { title: 'Product Recommendations | Mindful Myo', desc: 'Products and apps Erin recommends for nasal breathing, sleep, habits and tongue exercises.', main: head('Product recommendations', 'Products and apps Erin suggests. Ask her which ones suit you before you buy.') + `<section class="list" aria-label="Products"><div class="in"><ul class="prods">${map(products, p => `<li>${p.img}<h2>${p.name}</h2></li>`)}</ul></div></section>` + contact('Have a question about one?') });
 
 /* ---------- contact, referrals ---------- */
 page('contact/', { title: 'Contact Erin | Mindful Myofunctional Therapy', desc: `Book a free 15-minute consult, call ${PHONE}, or email Erin Varner.`, main: `<section class="reach" aria-labelledby="h"><div class="in"><div><h1 id="h">Get in touch</h1><p class="lead">The quickest way to start is a free 15-minute consult. Pick a time that suits you, or send a question first.</p>${cta()}${details()}<p>Please keep private health details out of email. You can share those with Erin during your visit.</p></div>${img('lighthouse', 'A white lighthouse beside evergreen trees', 1200, 800, 'fetchpriority="high"')}</div></section>` });
@@ -149,9 +145,11 @@ for (const [a, z] of Object.entries(moved)) { fs.mkdirSync(path.join(dist, a), {
 /* ---------- assets ---------- */
 const css = f => fs.readFileSync(path.join(root, 'assets/css', f), 'utf8');
 const base = css('base.css').split('\n').filter(l => !/font-family:(Jost|Newsreader);/.test(l) && !l.includes('.concept a') && !l.startsWith('.concept') && !l.startsWith('/* mockup')).join('\n').replaceAll('../fonts/', 'fonts/').replace('.concept p{display:none}.concept{justify-content:center}', '').replace('.dock,.concept,.menu', '.dock,.menu');
+for (const d of ['assets/fonts', 'assets/img']) fs.mkdirSync(path.join(dist, d), { recursive: true });
 fs.writeFileSync(path.join(dist, 'assets/site.css'), base + css('shoreline.css') + fs.readFileSync(path.join(src, 'site.css'), 'utf8'));
 fs.copyFileSync(path.join(root, 'assets/js/menu.js'), path.join(dist, 'assets/menu.js'));
 for (const f of ['yeseva', 'figtree']) fs.copyFileSync(path.join(root, `assets/fonts/${f}.woff2`), path.join(dist, `assets/fonts/${f}.woff2`));
-for (const f of ['logo', 'dunes', 'dunes-800', 'erin', 'erin-canyon', 'erin-canyon-700', 'bridge', 'bridge-700', 'breathing', 'sleep', 'jaw', 'tongue-tie', 'child', 'guide-tongue', 'guide-nasal']) fs.copyFileSync(path.join(root, `assets/img/${f}.webp`), path.join(dist, `assets/img/${f}.webp`));
+for (const f of ['logo', 'dunes', 'dunes-800', 'erin', 'erin-canyon', 'erin-canyon-700', 'bridge', 'bridge-700', 'breathing', 'sleep', 'jaw', 'tongue-tie', 'child', 'guide-tongue', 'guide-nasal', 'lighthouse']) fs.copyFileSync(path.join(root, `assets/img/${f}.webp`), path.join(dist, `assets/img/${f}.webp`));
 if (LAUNCH) { fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${map(pages, ([u, d]) => `<url><loc>${u}</loc>${d ? `<lastmod>${d.slice(0, 10)}</lastmod>` : ''}</url>`)}\n</urlset>\n`); fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${LIVE}/sitemap.xml\n`); }
+fs.writeFileSync(path.join(root, 'problems.txt'), problems.map(p => '- ' + p).join('\n'));
 console.log(`${pages.length + 1} pages built (${LAUNCH ? 'launch' : 'preview'})`);

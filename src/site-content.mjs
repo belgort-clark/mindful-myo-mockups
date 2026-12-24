@@ -5,22 +5,6 @@ export const forms = {
   referrals: 'https://www.mindfulmyo-omt.com/referrals',
 };
 
-// Client reviews. Add each one exactly as the client wrote it, with their written permission. The section appears once there is one.
-//   { quote: 'Their words', name: 'First name or initials' }
-export const reviews = [];
-
-export const postMeta = {
-  'why-women-experience-tmj-pain-more-often': { t: 'Why Women Experience TMJ Pain More Often', date: '2026-12-16T06:40:02.000Z', d: 'Jaw tight by day’s end? Learn why women feel TMJ pain more, how oral habits add tension, and how myofunctional therapy can help.', img: 'jaw', alt: 'A woman sitting on her bed, resting her cheek in her hand', imgs: [{ f: 'post-window', h: 667 }] },
-  'can-myofunctional-therapy-help-with-snoring': { t: 'Can Myofunctional Therapy Help With Snoring?', date: '2026-11-23T21:23:19.000Z', d: 'Snoring keeping you up? Learn how tongue posture, breathing and sleep connect.', img: 'sleep', alt: 'A woman in gray pajamas sitting up in bed, looking out of the window', imgs: [{ hero: 1 }, { f: 'post-mug', h: 667 }] },
-  'can-a-tongue-tie-affect-breathing': { t: 'Can a Tongue Tie Affect Breathing?', date: '2026-10-29T23:01:17.111Z', d: 'Snoring or waking tired? Learn how tongue tie, mouth breathing and myofunctional therapy may connect.', img: 'tongue-tie', alt: 'A woman in bed reaching for a glass of water on the nightstand', imgs: [{ hero: 1 }, { f: 'post-counter', h: 667 }] },
-  'mouth-breathing-vs-nose-breathing-why-does-it-matter': { t: 'Mouth Breathing vs. Nose Breathing: Why Does It Matter?', date: '2026-09-26T00:19:22.000Z', d: 'Waking tired or with a dry mouth? Learn how mouth and nose breathing differ, and which signs to notice.', img: 'breathing', alt: 'A woman sitting on her bed with a hand at her throat, reaching for a glass of water', imgs: [{ f: 'post-jaw-touch', h: 667 }] },
-  'is-your-toddler-a-mouth-breather-what-parents-should-watch-for': { t: 'Is Your Toddler a Mouth Breather? What Parents Should Watch For', date: '2026-08-25T13:57:50.000Z', d: 'Toddler mouth breathing worries you? Explore signs, nasal breathing and gentle therapy.', img: 'child', alt: 'A young child asleep on a pillow under a blanket', imgs: [{ hero: 1 }, { f: 'post-toddler', h: 667 }] },
-};
-
-export const books = [['Breath', 'James Nestor'], ['Tongue Tied', 'Richard Baxter'], ['Close Your Mouth', 'Patrick McKeown'], ['The Oxygen Advantage', 'Patrick McKeown'], ['Sleep Wrecked Kids', 'Sharon Moore'], ['Six-Foot Tiger, Three-Foot Cage', 'Dr. Felix Liao, DDS'], ['Jaws', 'Sandra Kahn and Paul R. Ehrlich'], ['The Dental Diet', 'Dr. Steven Lin'], ['The 8-Hour Sleep Paradox', 'Dr. Mark Burhenne'], ['Gasp', 'Dr. Michael Gelb and Dr. Howard Hindin'], ['Baby-Led Weaning', 'Gill Rapley, PhD, and Tracey Murkett']];
-
-export const products = [['Myo Munchee', 'p-munchee', 427], ['VIO2 mouth tape', 'p-vio2', 380], ['REMplenish water bottle', 'p-remplenish', 320], ['Myospots', 'p-myospots', 304], ['DIGit Tape', 'p-digit', 503], ['Xlear nasal spray', 'p-xlear', 480], ['BoomBoom nasal sticks', 'p-boom', 452], ['SnoreLab app', 'p-snorelab', 498], ['Stomahesive skin barrier', 'p-stomahesive', 301], ['Control-It gel', 'p-control', 502], ['MyoTape', 'p-myotape', 411], ['Calm app', 'p-calm', 502], ['Neti pot', 'p-neti', 441], ['Breathe Right strips', 'p-breathe-right', 385], ['Oura Ring', 'p-oura', 481], ['Mute nasal dilators', 'p-mute', 401]];
-
 const li = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
 export const pageCopy = {
   services: [

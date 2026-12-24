@@ -1,0 +1,66 @@
+name: Publish the website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  issues: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: |
+          set -o pipefail
+          node src/site.mjs 2>&1 | tee build.log
+      - name: Check
+        run: node src/check.mjs
+      - name: Gather files
+        run: |
+          mkdir _out
+          cp -R index.html assets shoreline breath hello site _out/
+          cp site/404.html _out/404.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _out
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      # GitHub emails the repository owner when an issue is opened.
+      - name: Report problems
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ job.status }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$RESULT" != "success" ]; then
+            title="The website did not update"
+            { echo "The last change could not be published. The previous version of the site is still up."; echo; grep -E "Error:" build.log | head -3 || true; echo; echo "Details: $RUN"; } > body.md
+          elif [ -s problems.txt ]; then
+            title="The website updated, with things to fix"
+            { echo "The last change is live, but these need attention:"; echo; cat problems.txt; echo; echo "Details: $RUN"; } > body.md
+          else
+            for n in $(gh issue list --label website --state open --json number --jq '.[].number'); do gh issue close "$n" --comment "Fixed by a later change."; done
+            exit 0
+          fi
+          gh label create website --force --description "Opened automatically by the website build"
+          n=$(gh issue list --label website --state open --json number,title --jq "map(select(.title==\"$title\"))[0].number // empty")
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file body.md; else gh issue create --title "$title" --label website --body-file body.md; fi

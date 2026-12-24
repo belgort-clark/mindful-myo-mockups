@@ -24,9 +24,19 @@ Built to WCAG 2.2 AA, with text contrast at the stricter AAA level (7:1). Tested
 
 Erin chose design A. The full site is in `site/`, and keeps the page addresses of the current Wix site so search results carry over.
 
-- Client reviews, form addresses, books, products and page text: `src/site-content.mjs`
-- Blog posts and legal pages (copied word for word): `src/data/`
-- Build: `node src/site.mjs`
-- Launch build: `node src/site.mjs --launch`. This lets search engines in and adds a sitemap. It stops if any form still points at the old Wix site.
+### Editing with Pages CMS
+
+Blog posts, client reviews, books and products are edited at https://app.pagescms.org. Every save rebuilds the site and publishes it, usually within a couple of minutes. If a save can't be published, the old version stays up and GitHub opens an issue that says what to fix.
+
+### Editing by hand
+
+- Posts, photos, reviews, books and products: `content/`
+- Page text and form addresses: `src/site-content.mjs`
+- Legal pages (copied word for word): `src/data/legal/`
+- Editor form: `.pages.yml`. Automatic publishing: `.github/workflows/publish.yml`
+
+To build on a computer with Node 22, run `npm install` once, then `npm run build` and `npm run check`. The result is in `site/`, which isn't stored in GitHub.
+
+A launch build, `node src/site.mjs --launch`, lets search engines in and adds a sitemap. It stops if any form still points at the old Wix site.
 
 Photos, logo and text belong to Mindful Myofunctional Therapy LLC. Fonts are used under the SIL Open Font License.

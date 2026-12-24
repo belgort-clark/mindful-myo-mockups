@@ -1,2 +1,8 @@
 .DS_Store
 .claude/
+node_modules/
+site/
+problems.txt
+_out/
+build.log
+body.md
