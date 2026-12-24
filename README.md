@@ -20,10 +20,13 @@ Words shared by all three designs are in `src/content.mjs`; page layouts are in 
 
 Built to WCAG 2.2 AA, with text contrast at the stricter AAA level (7:1). Tested with axe-core at 1280, 768, 390 and 320 px, plus scripted checks for keyboard focus, reflow and text spacing. Not yet tested by people using screen readers.
 
-## Before launch
+## The full site
 
-- Remove the `noindex` tag and the mockup bar.
-- Bring over the blog, guides, forms and policies, which still link to the current site.
-- Redirect old page addresses so Google results keep working.
+Erin chose design A. The full site is in `site/`, and keeps the page addresses of the current Wix site so search results carry over.
+
+- Client reviews, form addresses, books, products and page text: `src/site-content.mjs`
+- Blog posts and legal pages (copied word for word): `src/data/`
+- Build: `node src/site.mjs`
+- Launch build: `node src/site.mjs --launch`. This lets search engines in and adds a sitemap. It stops if any form still points at the old Wix site.
 
 Photos, logo and text belong to Mindful Myofunctional Therapy LLC. Fonts are used under the SIL Open Font License.
