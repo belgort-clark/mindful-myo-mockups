@@ -1,8 +1,7 @@
-// Where the forms live. These still use the current Wix site, so each needs a new address before launch.
+// Old Wix sign-up pages, used only if a guide has no PDF in content/guides/. A launch build refuses to use them.
 export const forms = {
   'tongue-tie-guide': 'https://www.mindfulmyo-omt.com/tongue-tie-guide',
   'nasal-hygiene-guide': 'https://www.mindfulmyo-omt.com/nasal-hygiene-guide',
-  referrals: 'https://www.mindfulmyo-omt.com/referrals',
 };
 
 const li = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
