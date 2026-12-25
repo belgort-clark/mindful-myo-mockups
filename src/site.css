@@ -18,3 +18,5 @@
 @media(max-width:600px){.books{grid-template-columns:minmax(0,1fr)}.two{columns:1}.prods img{height:150px}}
 .prose li a{padding-block:3px}
 .books,.prods{list-style:none}.shoreline .guides h2{font-size:1.5rem}.svc .two li{margin:0;padding-top:6px}
+/* The footer is plain lists of links, so underlines show only on hover and keyboard focus. */
+.foot li a:not(.btn){text-decoration:none}.foot li a:not(.btn):is(:hover,:focus-visible){text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
