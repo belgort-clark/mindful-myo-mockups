@@ -20,3 +20,4 @@
 .books,.prods{list-style:none}.shoreline .guides h2{font-size:1.5rem}.svc .two li{margin:0;padding-top:6px}
 /* The footer is plain lists of links, so underlines show only on hover and keyboard focus. */
 .foot li a:not(.btn){text-decoration:none}.foot li a:not(.btn):is(:hover,:focus-visible){text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
+.phead .cta+p{margin-top:16px}
