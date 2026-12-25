@@ -31,6 +31,7 @@ Blog posts, client reviews, books and products are edited at https://app.pagescm
 ### Editing by hand
 
 - Posts, photos, reviews, books and products: `content/`
+- Guide PDFs: `content/guides/tongue-tie-guide.pdf` and `content/guides/nasal-hygiene-guide.pdf`. Until a PDF is there, its button opens the old sign-up form.
 - Page text and form addresses: `src/site-content.mjs`
 - Legal pages (copied word for word): `src/data/legal/`
 - Editor form: `.pages.yml`. Automatic publishing: `.github/workflows/publish.yml`

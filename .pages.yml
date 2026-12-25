@@ -84,7 +84,11 @@ content:
         label: Review
         type: text
         required: true
-        description: Copy it exactly as the client wrote it.
+        description: Copy it exactly as the client wrote it. Leave a blank line between paragraphs.
+      - name: highlight
+        label: Highlight
+        type: text
+        description: Optional, good for long reviews. Copy one or two sentences from the review, word for word. They show in large type, with the full review one tap away.
       - name: name
         label: Name to show
         type: string

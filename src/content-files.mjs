@@ -52,6 +52,12 @@ export async function loadContent(root, dist) {
   const products = list('products').map(p => ({ name: esc(p.name), img: pic(p.image, '') }));
   const books = list('books').map(b => ({ title: esc(b.title), author: esc(b.author) }));
   // A review only appears once the permission box is ticked.
-  const reviews = list('reviews').filter(r => r.permission === true && r.quote?.trim()).map(r => ({ quote: esc(r.quote).replace(/\r?\n+/g, '<br>'), name: esc(r.name) }));
+  const paras = t => t.trim().split(/\r?\n\s*\r?\n/).map(x => `<p>${esc(x).replace(/\r?\n/g, '<br>')}</p>`).join('');
+  const reviews = list('reviews').filter(r => r.permission === true && r.quote?.trim()).map(r => {
+    const same = x => x.replace(/\s+/g, ' ').trim(), short = same(r.highlight || '');
+    // The highlight has to be the client's exact words.
+    if (short && !same(r.quote).includes(short)) throw new Error(`The highlight for the review by "${r.name}" isn't word for word from the review.`);
+    return { quote: paras(r.quote), highlight: esc(short), name: esc(r.name) };
+  });
   return { posts, products, books, reviews, pic, problems };
 }

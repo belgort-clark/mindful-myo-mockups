@@ -5,7 +5,9 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 import * as C from './content.mjs'; import { forms, pageCopy } from './site-content.mjs'; import { loadContent } from './content-files.mjs';
 const { JANE, LIVE, PHONE, TEL, EMAIL, MAIL, IG, help, steps, services, guides, faq } = C;
 const LAUNCH = process.argv.includes('--launch');
-const stuck = Object.entries(forms).filter(([, u]) => u.startsWith(LIVE)).map(([k]) => k);
+// A guide becomes a direct download once its PDF is in content/guides/, for example content/guides/tongue-tie-guide.pdf.
+const pdf = k => { const f = path.join(path.dirname(fileURLToPath(import.meta.url)), '../content/guides', k + '.pdf'); return fs.existsSync(f) ? { f, mb: Math.max(0.1, fs.statSync(f).size / 1e6).toFixed(1) } : null; };
+const stuck = Object.entries(forms).filter(([k]) => !pdf(k)).filter(([, u]) => u.startsWith(LIVE)).map(([k]) => k);
 if (LAUNCH && stuck.length) { console.error(`Not ready to launch. These forms still point at the old Wix site, which this site replaces: ${stuck.join(', ')}. Set new addresses in src/site-content.mjs.`); process.exit(1); }
 const src = path.dirname(fileURLToPath(import.meta.url)), root = path.join(src, '..'), dist = path.join(root, 'site');
 fs.rmSync(dist, { recursive: true, force: true }); // site/ is always generated from scratch
@@ -91,7 +93,7 @@ page('blog/', { title: 'Blog | Mindful Myofunctional Therapy', desc: 'Plain-lang
 
 /* ---------- home ---------- */
 const topics = help.map(x => x.img ? x : { ...x, ref: 'post-jaw-touch.webp', alt: 'A person in a blue sweater, eyes closed, touching their jaw and neck' });
-const reviewBlock = reviews.length ? `<section class="reviews" aria-labelledby="rv"><div class="in"><h2 id="rv">What clients say</h2><ul>${map(reviews, r => `<li><figure><blockquote><p>${r.quote}</p></blockquote><figcaption>${r.name}</figcaption></figure></li>`)}</ul></div></section>` : '';
+const reviewBlock = reviews.length ? `<section class="reviews" aria-labelledby="rv"><div class="in"><h2 id="rv">What clients say</h2><ul>${map(reviews, r => `<li><figure>${r.highlight ? `<blockquote class="big"><p>“${r.highlight}”</p></blockquote>` : `<blockquote>${r.quote}</blockquote>`}<figcaption>${r.name}</figcaption></figure>${r.highlight ? `<details><summary>Read the full review<span class="vh"> from ${r.name}</span></summary><blockquote>${r.quote}</blockquote></details>` : ''}</li>`)}</ul></div></section>` : '';
 const guideList = (hl = 'h3') => `<ul class="guides">${map(guides, g => `<li>${img(g.img, g.alt, g.w, g.h)}<div><${hl}>${g.t}</${hl}><p>${g.d}</p><p><a class="more" href="${local(g.u)}">${g.a}</a></p></div></li>`)}</ul>`;
 const stepList = `<ol class="steps">${map(steps, s => `<li><h3>${s.t}</h3><p class="meta">${s.m}</p><p>${s.d}</p></li>`)}</ol>`;
 const faqs = `<div class="faq">${map(faq, ([q, a]) => `<details><summary><h3>${q}</h3></summary><p>${a}</p></details>`)}</div>`;
@@ -121,8 +123,14 @@ page('myo-information/', { title: 'How Myofunctional Therapy Helps | Mindful Myo
 
 /* ---------- guides ---------- */
 page('free-guides/', { title: 'Free Guides | Mindful Myofunctional Therapy', desc: 'Free guides from Erin Varner: check for a tongue tie at home, and build a nasal hygiene routine.', main: head('Free guides', 'Helpful information for your health journey, made by Erin.') + `<section class="list" aria-label="Guides"><div class="in">${guideList('h2')}<div class="also"><h2>More from Erin</h2><ul><li><a href="@/book-recommendations/">Book recommendations</a></li><li><a href="@/product-recommendations/">Product recommendations</a></li></ul></div></div></section>` + contact() });
+const getGuide = k => {
+  const p = pdf(k);
+  if (!p) return `<p class="cta"><a class="btn big" href="${forms[k]}">Get the free guide</a></p><p>The sign-up form asks for your name and email.</p>`;
+  fs.mkdirSync(path.join(dist, 'assets/guides'), { recursive: true }); fs.copyFileSync(p.f, path.join(dist, `assets/guides/${k}.pdf`));
+  return `<p class="cta"><a class="btn big" href="@/assets/guides/${k}.pdf">Download the free guide (PDF, ${p.mb} MB)</a></p><p>No sign-up needed. If the PDF is hard to read with your screen reader or device, <a href="${MAIL}">email Erin</a> for another format.</p>`;
+};
 for (const g of guides) { const c = pageCopy.guides[slug(g.u)];
-  page(slug(g.u) + '/', { title: `${c.title} | Mindful Myo`, desc: g.d, main: `<section class="gpage" aria-labelledby="h"><div class="in">${img(g.img, g.alt, g.w, g.h, 'fetchpriority="high"')}<div><h1 id="h">${c.title}</h1><p class="lead">${c.lead}</p><h2>What's inside</h2><ul class="ticks">${map(c.items, i => `<li>${i}</li>`)}</ul><p class="cta"><a class="btn big" href="${forms[slug(g.u)]}">Get the free guide</a></p><p>The sign-up form asks for your name and email.</p></div></div></section>${contact()}` }); }
+  page(slug(g.u) + '/', { title: `${c.title} | Mindful Myo`, desc: g.d, main: `<section class="gpage" aria-labelledby="h"><div class="in">${img(g.img, g.alt, g.w, g.h, 'fetchpriority="high"')}<div><h1 id="h">${c.title}</h1><p class="lead">${c.lead}</p><h2>What's inside</h2><ul class="ticks">${map(c.items, i => `<li>${i}</li>`)}</ul>${getGuide(slug(g.u))}</div></div></section>${contact()}` }); }
 
 /* ---------- lists ---------- */
 page('book-recommendations/', { title: 'Book Recommendations | Mindful Myo', desc: 'Books Erin recommends on breathing, sleep, tongue tie and jaw development.', main: head('Book recommendations', 'Good reads on breathing, sleep, tongue tie and jaw development.') + `<section class="list" aria-label="Books"><div class="in"><ul class="books">${map(books, b => `<li><h2>${b.title}</h2><p>${b.author}</p></li>`)}</ul></div></section>` + contact() });
